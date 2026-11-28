@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<!--
+  Coloration de Cartes et Graphes Planaires
+  Copyright (C) 2026 Antoine Genitrini (Sorbonne Université)
+  Licence : GNU General Public License v3.0 (GPL-3.0-or-later)
+  SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coloration de cartes & Graphes planaires</title>
+  <meta name="description" content="Visualisation dynamique et interactive des algorithmes de coloration de graphes et de cartes géographiques : Théorèmes des 4, 5 et 6 couleurs.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235546d9'/%3E%3Ccircle cx='10' cy='10' r='5' fill='%23f59e0b'/%3E%3Ccircle cx='22' cy='10' r='5' fill='%2310b981'/%3E%3Ccircle cx='10' cy='22' r='5' fill='%233b82f6'/%3E%3Ccircle cx='22' cy='22' r='5' fill='%23ec4899'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <span class="eyebrow">MATHÉMATIQUES DISCRÈTES · THÉORIE DES GRAPHES</span>
+      <h1>Coloration dynamique de cartes</h1>
+      <p>Explorer pas à pas les théorèmes des 4, 5 et 6 couleurs et les algorithmes de réduction.</p>
+    </div>
+    <div class="header-actions">
+      <button id="btnHelp" class="btn-header" type="button" aria-haspopup="dialog" aria-controls="helpDialog">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Aide & Principes
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="three-columns-workspace">
+
+      <!-- ==================== PARTIE GAUCHE ==================== -->
+      <aside class="panel panel-left" aria-label="Paramètres et choix">
+        <div class="panel-header">
+          <h2 class="panel-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            Carte & Algorithme
+          </h2>
+        </div>
+        <div class="panel-body">
+          <!-- Choix de l'image -->
+          <div class="form-group">
+            <label for="mapSelect">
+              <span>Choix de la carte</span>
+              <span class="hint-text" id="mapDimHint">1280×960</span>
+            </label>
+            <select id="mapSelect">
+              <option value="carte">Carte de démonstration (20 régions)</option>
+              <option value="departements">Départements de France (97 régions)</option>
+              <option value="globe">Globe terrestre (150 régions)</option>
+              <option value="pavage_5">Pavage pentagonal (342 régions)</option>
+            </select>
+          </div>
+
+          <!-- Statistiques de la carte sélectionnée -->
+          <div class="map-preview-box">
+            <div class="map-stats-grid">
+              <div class="stat-item">
+                <span class="stat-label">Régions (|V|) :</span>
+                <span class="stat-val" id="statRegions">20</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Frontières (|E|) :</span>
+                <span class="stat-val" id="statEdges">44</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Degré max :</span>
+                <span class="stat-val" id="statMaxDeg">9</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Degré min :</span>
+                <span class="stat-val" id="statMinDeg">2</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Importer une image personnalisée -->
+          <div class="form-group">
+            <div class="upload-btn-wrap">
+              <button type="button" class="btn-secondary" style="width: 100%;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Charger une autre image...
+              </button>
+              <input type="file" id="imageUpload" accept="image/png, image/jpeg, image/webp" title="Charger un dessin de carte noir et blanc">
+            </div>
+          </div>
+
+          <!-- Choix de l'algorithme -->
+          <div class="form-group">
+            <label for="algoSelect">Algorithme de coloration</label>
+            <select id="algoSelect">
+              <option value="euler">Algorithme d'Euler (6 couleurs)</option>
+              <option value="kempe">Algorithme de Kempe (5 couleurs)</option>
+              <option value="backtrack">Algorithme de Backtracking (k couleurs)</option>
+              <option value="welshPowell">Algorithme de Welsh-Powell (glouton)</option>
+              <option value="dsatur">Algorithme DSATUR (saturation)</option>
+              <option value="manual">🖌️ Mode Manuel (coloration libre)</option>
+            </select>
+          </div>
+
+          <!-- Options d'affichage -->
+          <div class="form-group">
+            <label>Options d'affichage</label>
+            <div class="checkbox-list">
+              <label class="check-label">
+                <input type="checkbox" id="chkShowNumbers" checked>
+                <span>Numéros des régions</span>
+              </label>
+              <label class="check-label">
+                <input type="checkbox" id="chkShowDualGraph">
+                <span>Graphe dual (sommets & arêtes)</span>
+              </label>
+              <div class="sub-options" id="graphSubOptions">
+                <label class="check-label" title="Efface la carte : seul le graphe dual reste affiché">
+                  <input type="checkbox" id="chkGraphOnly" disabled>
+                  <span>Masquer la carte (graphe seul)</span>
+                </label>
+                <label class="check-label" title="Simulation physique vis-network (la bibliothèque JavaScript de pyvis) : les sommets se réorganisent et peuvent être déplacés à la souris">
+                  <input type="checkbox" id="chkPhysics" checked disabled>
+                  <span>Disposition dynamique (vis-network / pyvis)</span>
+                </label>
+                <button id="btnPlanar" type="button" class="btn-secondary btn-small btn-planar" disabled title="Calcule un dessin du graphe sans aucun croisement d'arêtes (plongement planaire + dessin de Tutte)">✨ Dessin planaire (sans croisement)</button>
+                <button id="btnGeoLayout" type="button" class="btn-link" disabled>📍 Revenir à la disposition géographique</button>
+                <label class="check-label">
+                  <input type="checkbox" id="chkCrossings" checked disabled>
+                  <span>Marquer les croisements d'arêtes</span>
+                </label>
+                <div class="hint-text graph-edit-hint">Glissez les sommets à la souris. Double-clic sur une arête : ajouter un point de pliage (déplaçable) ; double-clic sur un point : le supprimer.</div>
+              </div>
+              <label class="check-label">
+                <input type="checkbox" id="chkHighlightMerged" checked>
+                <span>Visualiser les fusions de frontières</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Boutons d'actions -->
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: auto;">
+            <button id="btnRun" type="button" class="btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span id="btnRunLabel">Lancer la coloration</span>
+            </button>
+            <button id="btnReset" type="button" class="btn-secondary">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              Réinitialiser la carte
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ==================== PARTIE CENTRALE ==================== -->
+      <section class="panel panel-center" aria-label="Carte et visualisateur">
+        <!-- Barre d'outils du viewport -->
+        <div class="viewport-toolbar">
+          <div class="viewport-tools-group">
+            <button id="btnZoomIn" class="tool-btn" type="button" title="Zoom avant" aria-label="Zoom avant">+</button>
+            <button id="btnZoomOut" class="tool-btn" type="button" title="Zoom arrière" aria-label="Zoom arrière">−</button>
+            <button id="btnFit" class="tool-btn" type="button" title="Ajuster à l'écran" aria-label="Ajuster à l'écran">⛶</button>
+          </div>
+          <div id="badgeStatus" class="badge-info">Prêt</div>
+        </div>
+
+        <!-- Conteneur d'affichage de la carte -->
+        <div class="canvas-wrapper" id="canvasWrapper">
+          <canvas id="mapCanvas"></canvas>
+          <canvas id="overlayCanvas"></canvas>
+          <div id="graphContainer" class="graph-container" hidden></div>
+          <div id="graphBadge" class="graph-badge" hidden></div>
+          <div id="mapToast" class="map-toast" role="alert" hidden></div>
+        </div>
+
+        <!-- Barre de contrôle de progression (Player) -->
+        <div class="player-bar">
+          <div class="player-status-message" id="statusMessage">
+            <span class="status-dot"></span>
+            <span id="statusText">Sélectionnez un algorithme et cliquez sur « Lancer la coloration ».</span>
+          </div>
+
+          <div class="player-controls-row">
+            <button id="btnFirst" class="btn-ctrl" type="button" title="Première étape" aria-label="Première étape" disabled>|◀</button>
+            <button id="btnPrev" class="btn-ctrl" type="button" title="Étape précédente" aria-label="Étape précédente" disabled>◀</button>
+            <button id="btnPlay" class="btn-ctrl btn-play" type="button" title="Lecture / Pause" aria-label="Lecture / Pause" disabled>▶</button>
+            <button id="btnNext" class="btn-ctrl" type="button" title="Étape suivante" aria-label="Étape suivante" disabled>▶</button>
+            <button id="btnLast" class="btn-ctrl" type="button" title="Dernière étape" aria-label="Dernière étape" disabled>▶|</button>
+
+            <div class="timeline-wrap">
+              <input id="timelineSlider" type="range" min="0" max="0" value="0" aria-label="Curseur d'étape temporelle" disabled>
+            </div>
+
+            <div class="step-counter" id="stepCounter">Étape 0 / 0</div>
+
+            <div class="speed-control" title="Vitesse de défilement">
+              <span>⏱</span>
+              <input id="speedSlider" type="range" min="1" max="10" value="5" aria-label="Vitesse de défilement">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PARTIE DROITE ==================== -->
+      <aside class="panel panel-right" aria-label="Palette et pseudo-code">
+        <div class="panel-header">
+          <h2 class="panel-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+            Couleurs & Pseudo-code
+          </h2>
+        </div>
+        <div class="panel-body">
+          <!-- Nombre de couleurs à disposition (12 par défaut) -->
+          <div class="color-budget-box">
+            <div>
+              <label for="colorCountInput" style="margin: 0; font-size: 13px;">Couleurs à disposition :</label>
+              <div class="hint-text">12 par défaut (de 2 à 25)</div>
+            </div>
+            <input type="number" id="colorCountInput" class="color-input-number" min="2" max="25" value="12">
+          </div>
+
+          <!-- Palette de couleurs aléatoires -->
+          <div>
+            <div class="palette-header">
+              <label style="margin: 0;">Palette active</label>
+              <div class="palette-actions">
+                <button id="btnUndo" type="button" class="btn-secondary btn-small" title="Annuler le dernier coloriage (Ctrl/⌘ + Z)" hidden disabled>↶ Annuler</button>
+                <button id="btnRandomPalette" type="button" class="btn-secondary btn-small">🎲 Aléatoire</button>
+              </div>
+            </div>
+            <div id="paletteGrid" class="palette-grid">
+              <!-- Rempli dynamiquement en JS -->
+            </div>
+            <div id="paletteHint" class="hint-text palette-hint">Cliquez sur une pastille pour modifier sa couleur.</div>
+          </div>
+
+          <!-- Pseudo-code défilant synchronisé -->
+          <div class="pseudocode-panel">
+            <div class="pseudocode-title">
+              <span id="pseudoTitle">Pseudo-code</span>
+            </div>
+            <ol id="pseudocodeList" class="pseudocode-list">
+              <!-- Rempli dynamiquement en JS -->
+            </ol>
+            <div id="stepExplanation" class="step-explanation-box">
+              Sélectionnez une carte et lancez la coloration pour suivre l'exécution ligne par ligne.
+            </div>
+          </div>
+
+          <!-- Journal des étapes -->
+          <div>
+            <div class="tabs-header">
+              <button type="button" class="tab-btn active">Journal de l'algorithme</button>
+            </div>
+            <div id="logList" class="log-scroll">
+              <div class="log-entry">En attente de démarrage...</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- Modale d'aide & Documentation théorique -->
+  <dialog id="helpDialog">
+    <h2>Théorie et fonctionnement de la coloration</h2>
+    <div style="max-height: 420px; overflow-y: auto; padding-right: 6px;">
+      <h3>Le problème des quatre couleurs</h3>
+      <p>
+        Formulée pour la première fois en 1852 par Francis Guthrie, la conjecture des quatre couleurs stipule que toute carte planaire découpée en régions connexes peut être coloriée avec <strong>au plus 4 couleurs</strong> sans que deux régions adjacentes ne partagent la même couleur. Ce théorème a été démontré en 1976 par Kenneth Appel et Wolfgang Haken par assistance informatique.
+      </p>
+
+      <h3>Algorithme d'Euler (6 couleurs)</h3>
+      <p>
+        Pour tout graphe planaire sans boucle, la relation d'Euler <em>S − A + F = 2</em> impose que <em>2A ≥ 3F</em>, d'où <em>A ≤ 3S − 6</em>. La somme des degrés valant <em>2A</em>, le degré moyen est strictement inférieur à 6 : <strong>il existe donc toujours un sommet de degré au plus 5</strong>.
+      </p>
+      <p>
+        L'algorithme contracte récursivement ce sommet dans un de ses voisins (effaçant leur frontière). Quand il ne reste plus que 6 super-régions, on leur attribue 6 couleurs distinctes. En reconstruisant la carte en sens inverse, chaque super-région <em>g</em> réintroduite a au plus 5 super-voisines colorées : parmi les 6 couleurs disponibles, au moins une est toujours libre !
+      </p>
+
+      <h3>Algorithme de Kempe & Chaînes bicolores (5 couleurs)</h3>
+      <p>
+        Alfred Kempe (1879) propose de réduire le graphe jusqu'à 5 régions. Lors de la réintroduction de <em>g</em>, si ses 5 voisins occupent les 5 couleurs distinctes <em>c<sub>0</sub>, …, c<sub>4</sub></em>, Kempe examine le sous-graphe bicolore <em>(c<sub>0</sub>, c<sub>2</sub>)</em> reliant deux voisins non consécutifs.
+      </p>
+      <p>
+        Si aucune chaîne continue n'unit <em>v<sub>0</sub></em> et <em>v<sub>2</sub></em>, on inverse les couleurs <em>c<sub>0</sub> ↔ c<sub>2</sub></em> dans la composante de <em>v<sub>0</sub></em>, ce qui libère immédiatement <em>c<sub>0</sub></em> pour <em>g</em> ! Si une telle chaîne existe, par planarité (théorème de Jordan), elle coupe toute possibilité de chaîne entre <em>v<sub>1</sub></em> et <em>v<sub>3</sub></em>, permettant d'inverser <em>c<sub>1</sub> ↔ c<sub>3</sub></em>. Les chaînes examinées sont entourées en rose sur la carte.
+      </p>
+
+      <h3>Algorithme avec Backtracking (k couleurs)</h3>
+      <p>
+        Parcours en profondeur qui tente d'affecter les couleurs de la palette <em>{0, …, k−1}</em> de proche en proche. Si un cul-de-sac est atteint (toutes les couleurs sont prises par les voisins), l'algorithme fait un « retour sur trace » (backtrack) et tente la couleur suivante pour la région précédente.
+      </p>
+
+      <h3>Algorithmes de Welsh-Powell & DSATUR</h3>
+      <p>
+        <strong>Welsh-Powell</strong> trie les régions par degré décroissant et colorie couleur par couleur les ensembles indépendants maximaux.<br>
+        <strong>DSATUR</strong> choisit à chaque pas la région la plus contrainte (degré de saturation maximal, soit le plus grand nombre de couleurs distinctes parmi ses voisins).
+      </p>
+
+      <h3>Mode manuel</h3>
+      <p>
+        Choisissez une couleur dans la palette (elle est mise en surbrillance), puis cliquez sur une région. Deux régions voisines peuvent recevoir la même couleur, mais un message d'erreur s'affiche et le conflit est marqué en rouge. La gomme remet une région en blanc.
+        Raccourcis : touches <kbd>0</kbd>–<kbd>9</kbd> pour choisir une couleur, <kbd>E</kbd> pour la gomme, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> pour annuler.
+      </p>
+
+      <h3>Graphe dual et vue « graphe seul »</h3>
+      <p>
+        Chaque région devient un sommet, et deux sommets sont reliés quand les régions partagent une frontière (un simple coin ne suffit pas).
+        L'option « Masquer la carte » ne conserve que ce graphe. La disposition dynamique utilise <strong>vis-network</strong>, la bibliothèque JavaScript sur laquelle repose pyvis : les sommets partent de leur position géographique puis se réorganisent ; on peut les déplacer à la souris. Les algorithmes et le mode manuel fonctionnent aussi dans cette vue (cliquer sur un sommet pour le colorier).
+      </p>
+      <p>
+        <strong>Dessin planaire.</strong> Le graphe dual d'une carte est planaire : on peut toujours le dessiner sans qu'aucune arête n'en croise une autre. Le bouton « ✨ Dessin planaire » calcule un plongement planaire (test de planarité <em>Left-Right</em> de Brandes), triangule les faces intérieures, place la plus grande face sur un cercle et chaque autre sommet au barycentre de ses voisins (<em>théorème de Tutte</em> : le dessin obtenu est sans croisement). Les sommets sont ensuite écartés progressivement, sans jamais créer de croisement.
+        Le nombre de croisements est affiché en haut de la vue, et chaque croisement est marqué d'un cercle rouge : on peut aussi essayer de démêler le graphe à la main, en déplaçant les sommets et en pliant les arêtes (double-clic sur une arête).
+      </p>
+
+      <h3>Navigation</h3>
+      <p>
+        Molette : zoom · Glisser : déplacer la vue · <kbd>Espace</kbd> : lecture / pause · <kbd>←</kbd> <kbd>→</kbd> : étape précédente / suivante.
+      </p>
+    </div>
+    <div class="dialog-actions">
+      <button id="btnHelpClose" type="button" class="btn-primary">Fermer</button>
+    </div>
+  </dialog>
+
+  <footer>
+    © 2026 Antoine Genitrini · Sorbonne Université · Licence GPL v3
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/vendor/vis-network.min.js"></script>
+  <script src="js/maps-data.js"></script>
+  <script src="js/palette.js"></script>
+  <script src="js/pseudo.js"></script>
+  <script src="js/algorithms.js"></script>
+  <script src="js/map-engine.js"></script>
+  <script src="js/planar-layout.js"></script>
+  <script src="js/graph-view.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
